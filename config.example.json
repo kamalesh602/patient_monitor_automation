@@ -1,0 +1,11 @@
+{
+  "project_name": "Emertxe Patient Monitor",
+  "project_dir": "C:/PATH/TO/STM32CubeIDE/PROJECT",
+  "build_command": [],
+  "firmware_path": "C:/PATH/TO/STM32CubeIDE/PROJECT/Debug/firmware.bin",
+  "minimum_firmware_bytes": 128,
+  "picsimlab_exe": "C:/Program Files/PICSimLab/picsimlab.exe",
+  "picsimlab_tool_exe": "C:/Program Files/PICSimLab/picsimlab_tool.exe",
+  "picsimlab_load_command": [],
+  "launch_picsimlab": false
+}
