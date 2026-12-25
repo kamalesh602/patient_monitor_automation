@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>STM32 Patient Monitor — Demo</title>
+<style>
+:root{font-family:system-ui,Arial,sans-serif;color:#172033;background:#f3f6fb}
+body{margin:0;padding:24px}.wrap{max-width:900px;margin:auto}
+header,.card{background:white;border:1px solid #e2e8f0;border-radius:16px;padding:20px;margin-bottom:16px}
+h1{margin:0 0 8px}.muted{color:#64748b}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.value{font-size:2rem;font-weight:700;margin:8px 0}.status{font-weight:700}
+button{padding:10px 16px;border:0;border-radius:9px;background:#1d4ed8;color:white;font-weight:600}
+small{display:block;margin-top:8px;color:#64748b}
+</style>
+</head>
+<body><main class="wrap">
+<header><h1>STM32 Patient Monitoring Dashboard</h1>
+<p class="muted">Software demonstration using simulated readings only.</p>
+<button id="next">Next simulated reading</button>
+</header>
+<section class="grid">
+<div class="card"><div class="muted">Heart rate</div><div class="value" id="hr">72 BPM</div></div>
+<div class="card"><div class="muted">SpO₂</div><div class="value" id="spo2">98%</div></div>
+<div class="card"><div class="muted">Temperature</div><div class="value" id="temp">36.5 °C</div></div>
+<div class="card"><div class="muted">Demo status</div><div class="value status" id="status">NORMAL</div></div>
+</section>
+<div class="card"><strong>Latest demo record</strong><p id="record">HR 72 BPM · SpO₂ 98% · 36.5 °C · NORMAL</p>
+<small>These are fixed test values, not measurements from a person. This page is not a medical device and must not be used for diagnosis or treatment.</small></div>
+</main>
+<script>
+const readings=[
+ {hr:72,spo2:98,temp:36.5,status:"NORMAL"},
+ {hr:78,spo2:97,temp:36.8,status:"NORMAL"},
+ {hr:96,spo2:95,temp:37.2,status:"WARNING"},
+ {hr:108,spo2:93,temp:37.8,status:"WARNING"},
+ {hr:124,spo2:88,temp:39.2,status:"CRITICAL"},
+ {hr:84,spo2:96,temp:37.0,status:"NORMAL"}
+];
+let i=0;
+function render(){
+ const r=readings[i];
+ document.getElementById("hr").textContent=r.hr+" BPM";
+ document.getElementById("spo2").textContent=r.spo2+"%";
+ document.getElementById("temp").textContent=r.temp.toFixed(1)+" °C";
+ document.getElementById("status").textContent=r.status;
+ document.getElementById("record").textContent=
+  "HR "+r.hr+" BPM · SpO₂ "+r.spo2+"% · "+r.temp.toFixed(1)+" °C · "+r.status;
+}
+document.getElementById("next").addEventListener("click",()=>{i=(i+1)%readings.length;render()});
+render();
+</script></body></html>
