@@ -1,52 +1,18 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>STM32 Patient Monitor — Demo</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>STM32 Patient Monitor — UART Demo</title>
 <style>
-:root{font-family:system-ui,Arial,sans-serif;color:#172033;background:#f3f6fb}
-body{margin:0;padding:24px}.wrap{max-width:900px;margin:auto}
-header,.card{background:white;border:1px solid #e2e8f0;border-radius:16px;padding:20px;margin-bottom:16px}
-h1{margin:0 0 8px}.muted{color:#64748b}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
-.value{font-size:2rem;font-weight:700;margin:8px 0}.status{font-weight:700}
-button{padding:10px 16px;border:0;border-radius:9px;background:#1d4ed8;color:white;font-weight:600}
-small{display:block;margin-top:8px;color:#64748b}
-</style>
-</head>
-<body><main class="wrap">
-<header><h1>STM32 Patient Monitoring Dashboard</h1>
-<p class="muted">Software demonstration using simulated readings only.</p>
-<button id="next">Next simulated reading</button>
-</header>
-<section class="grid">
-<div class="card"><div class="muted">Heart rate</div><div class="value" id="hr">72 BPM</div></div>
-<div class="card"><div class="muted">SpO₂</div><div class="value" id="spo2">98%</div></div>
-<div class="card"><div class="muted">Temperature</div><div class="value" id="temp">36.5 °C</div></div>
-<div class="card"><div class="muted">Demo status</div><div class="value status" id="status">NORMAL</div></div>
-</section>
-<div class="card"><strong>Latest demo record</strong><p id="record">HR 72 BPM · SpO₂ 98% · 36.5 °C · NORMAL</p>
-<small>These are fixed test values, not measurements from a person. This page is not a medical device and must not be used for diagnosis or treatment.</small></div>
-</main>
+:root{font-family:system-ui,Arial,sans-serif;color:#172033;background:#f3f6fb}body{margin:0;padding:22px}.wrap{max-width:960px;margin:auto}header,.card{background:#fff;border:1px solid #dfe6ef;border-radius:14px;padding:18px;margin-bottom:14px}h1{margin:0 0 6px;font-size:1.5rem}.muted,small{color:#64748b}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.value{font-size:2rem;font-weight:700;margin:8px 0}.status{font-size:1.35rem}button{padding:10px 14px;border:0;border-radius:8px;background:#1d4ed8;color:white;font-weight:650;margin:4px 6px 4px 0}button.secondary{background:#475569}button:disabled{opacity:.5}#connection{font-weight:700}.normal{color:#15803d}.warning{color:#b45309}.critical{color:#b91c1c}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f8fafc;padding:12px;border-radius:8px}small{display:block;margin-top:8px;line-height:1.45}
+</style></head><body><main class="wrap"><header><h1>STM32 Patient Monitoring Dashboard</h1><p class="muted">UART live mode or simulated demonstration mode.</p>
+<button id="connect">Connect STM32 UART</button><button id="disconnect" class="secondary" disabled>Disconnect</button><button id="demo" class="secondary">Next demo reading</button>
+<p id="connection">Mode: Demo data (not connected)</p><small>UART format: HR:72 BPM | SpO2:98% | Temp:36.5 C | Status:NORMAL. Live mode needs a USB-to-UART adapter with compatible logic voltage and matching serial settings. Web Serial generally requires recent Chrome or Edge on HTTPS or localhost.</small></header>
+<section class="grid"><div class="card"><div class="muted">Heart rate</div><div class="value" id="hr">72 BPM</div></div><div class="card"><div class="muted">SpO₂</div><div class="value" id="spo2">98%</div></div><div class="card"><div class="muted">Temperature</div><div class="value" id="temp">36.5 °C</div></div><div class="card"><div class="muted">Demo status</div><div class="value status normal" id="status">NORMAL</div></div></section>
+<div class="card"><strong>Latest received record</strong><p id="record">HR 72 BPM · SpO₂ 98% · 36.5 °C · NORMAL</p><pre id="raw">No UART data received.</pre><small>All demo values are illustrative, not measurements from a person. This is not a certified medical device and must not be used for diagnosis or treatment.</small></div></main>
 <script>
-const readings=[
- {hr:72,spo2:98,temp:36.5,status:"NORMAL"},
- {hr:78,spo2:97,temp:36.8,status:"NORMAL"},
- {hr:96,spo2:95,temp:37.2,status:"WARNING"},
- {hr:108,spo2:93,temp:37.8,status:"WARNING"},
- {hr:124,spo2:88,temp:39.2,status:"CRITICAL"},
- {hr:84,spo2:96,temp:37.0,status:"NORMAL"}
-];
-let i=0;
-function render(){
- const r=readings[i];
- document.getElementById("hr").textContent=r.hr+" BPM";
- document.getElementById("spo2").textContent=r.spo2+"%";
- document.getElementById("temp").textContent=r.temp.toFixed(1)+" °C";
- document.getElementById("status").textContent=r.status;
- document.getElementById("record").textContent=
-  "HR "+r.hr+" BPM · SpO₂ "+r.spo2+"% · "+r.temp.toFixed(1)+" °C · "+r.status;
-}
-document.getElementById("next").addEventListener("click",()=>{i=(i+1)%readings.length;render()});
-render();
+const samples=[{hr:72,spo2:98,temp:36.5,status:"NORMAL"},{hr:78,spo2:97,temp:36.8,status:"NORMAL"},{hr:96,spo2:95,temp:37.2,status:"WARNING"},{hr:108,spo2:93,temp:37.8,status:"WARNING"},{hr:124,spo2:88,temp:39.2,status:"CRITICAL"},{hr:84,spo2:96,temp:37,status:"NORMAL"}];
+let sampleIndex=0,port=null,reader=null,keepReading=false;
+function render(r,raw){document.getElementById("hr").textContent=r.hr+" BPM";document.getElementById("spo2").textContent=r.spo2+"%";document.getElementById("temp").textContent=Number(r.temp).toFixed(1)+" °C";const s=document.getElementById("status");s.textContent=r.status;s.className="value status "+(r.status==="NORMAL"?"normal":r.status==="WARNING"?"warning":"critical");document.getElementById("record").textContent="HR "+r.hr+" BPM · SpO₂ "+r.spo2+"% · "+Number(r.temp).toFixed(1)+" °C · "+r.status;document.getElementById("raw").textContent=raw||"Demo sample";}
+function parseLine(line){const hr=line.match(/HR\s*:\s*(\d+)/i),sp=line.match(/SpO2\s*:\s*(\d+)/i),tp=line.match(/Temp\s*:\s*(\d+(?:\.\d+)?)/i),st=line.match(/Status\s*:\s*(NORMAL|WARNING|CRITICAL)/i);if(!hr||!sp||!tp||!st)return null;return{hr:Number(hr[1]),spo2:Number(sp[1]),temp:Number(tp[1]),status:st[1].toUpperCase()};}
+async function connect(){if(!("serial"in navigator)){alert("Web Serial is unavailable. Use recent desktop Chrome or Edge on HTTPS or localhost.");return;}try{port=await navigator.serial.requestPort();await port.open({baudRate:115200});document.getElementById("connection").textContent="Mode: UART connected at 115200 baud";document.getElementById("connect").disabled=true;document.getElementById("disconnect").disabled=false;keepReading=true;const decoder=new TextDecoderStream();port.readable.pipeTo(decoder.writable).catch(()=>{});reader=decoder.readable.getReader();let buffer="";while(keepReading){const{value,done}=await reader.read();if(done)break;buffer+=value;const lines=buffer.split(/\r?\n/);buffer=lines.pop();for(const line of lines){const parsed=parseLine(line);if(parsed)render(parsed,line);else if(line.trim())document.getElementById("raw").textContent="Unrecognized UART line: "+line;}}}catch(e){document.getElementById("connection").textContent="UART connection error: "+e.message;await disconnect();}}
+async function disconnect(){keepReading=false;try{if(reader){await reader.cancel();reader.releaseLock();}}catch(e){}try{if(port)await port.close();}catch(e){}reader=null;port=null;document.getElementById("connect").disabled=false;document.getElementById("disconnect").disabled=true;document.getElementById("connection").textContent="Mode: Disconnected";}
+document.getElementById("connect").addEventListener("click",connect);document.getElementById("disconnect").addEventListener("click",disconnect);document.getElementById("demo").addEventListener("click",()=>{if(port)return;sampleIndex=(sampleIndex+1)%samples.length;render(samples[sampleIndex]);document.getElementById("connection").textContent="Mode: Demo data (not connected)";});render(samples[0]);
 </script></body></html>
